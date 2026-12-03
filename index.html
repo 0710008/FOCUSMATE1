@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Class Mode</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      user-select: none; /* Prevents accidental text selection */
+    }
+    #top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: #222;
+      color: #fff;
+    }
+    button {
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+    }
+    #start-btn { background: #28a745; color: white; font-size: 20px; margin-top: 50px; }
+    #exit-btn { background: #dc3545; color: white; }
+    
+    /* Parent PIN Modal */
+    #pin-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-box {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      width: 280px;
+    }
+    input[type="password"] {
+      width: 80%;
+      padding: 10px;
+      font-size: 20px;
+      text-align: center;
+      margin: 10px 0;
+      letter-spacing: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <h2>Welcome to Class</h2>
+    <button id="start-btn" onclick="startClass()">Start Class (Lock Screen)</button>
+  </div>
+
+  <!-- Active Class Screen -->
+  <div id="class-screen" style="display:none;">
+    <div id="top-bar">
+      <span>🔒 Class Mode Active</span>
+      <button id="exit-btn" onclick="openPinModal()">Parent Exit</button>
+    </div>
+    
+    <!-- YOUR DRAWING / CLASS CONTENT GOES HERE -->
+    <div style="margin-top: 40px;">
+      <h1>Student Drawing / Learning Area</h1>
+      <p>Students cannot exit without the Parent PIN.</p>
+    </div>
+  </div>
+
+  <!-- Parent PIN Popup -->
+  <div id="pin-modal">
+    <div class="modal-box">
+      <h3>Enter Parent PIN</h3>
+      <input type="password" id="pin-input" maxlength="4" placeholder="••••" />
+      <p id="error-msg" style="color:red; font-size:14px; display:none;">Incorrect PIN!</p>
+      <br />
+      <button onclick="verifyPin()" style="background:#28a745; color:white;">Unlock & Exit</button>
+      <button onclick="closePinModal()" style="background:#6c757d; color:white;">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const PARENT_PIN = "1234"; // Change this to your desired 4-digit PIN
+    let isClassActive = false;
+
+    function startClass() {
+      isClassActive = true;
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("class-screen").style.display = "block";
+
+      // Force Fullscreen mode
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      // Trap the browser Back button
+      history.pushState(null, null, location.href);
+      window.onpopstate = function () {
+        if (isClassActive) {
+          history.pushState(null, null, location.href);
+          openPinModal();
+        }
+      };
+    }
+
+    // Warn before closing tab or refreshing page
+    window.addEventListener("beforeunload", function (e) {
+      if (isClassActive) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    // Re-enter fullscreen if student presses ESC
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && isClassActive) {
+        openPinModal();
+      }
+    });
+
+    function openPinModal() {
+      document.getElementById("pin-input").value = "";
+      document.getElementById("error-msg").style.display = "none";
+      document.getElementById("pin-modal").style.display = "flex";
+    }
+
+    function closePinModal() {
+      document.getElementById("pin-modal").style.display = "none";
+      if (isClassActive && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function verifyPin() {
+      const entered = document.getElementById("pin-input").value;
+      if (entered === PARENT_PIN) {
+        isClassActive = false;
+        closePinModal();
+        if (document.exitFullscreen && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        document.getElementById("class-screen").style.display = "none";
+        document.getElementById("start-screen").style.display = "block";
+      } else {
+        document.getElementById("error-msg").style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>
